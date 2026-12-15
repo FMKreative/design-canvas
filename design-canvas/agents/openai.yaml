@@ -1,0 +1,6 @@
+interface:
+  display_name: "Design Canvas"
+  short_description: "Collect design iterations on a local HTML canvas"
+  default_prompt: "Use $design-canvas to compare three onboarding directions side by side."
+policy:
+  allow_implicit_invocation: false

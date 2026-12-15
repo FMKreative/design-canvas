@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cairn — A trail companion</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e8e8e6;display:grid;place-items:center;min-height:100svh;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif;color:#202c27}
+main{width:min(100vw,390px);height:844px;position:relative;overflow:hidden;background:#faf7ec;isolation:isolate}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between}
+header,footer{position:absolute;left:26px;right:26px;z-index:3}
+header{top:28px}footer{bottom:36px}
+.logo{display:flex;align-items:center;gap:6px;font-size:25px;letter-spacing:-1.4px;font-weight:700}
+.logo svg{width:31px;height:31px}
+button{cursor:pointer;border:none;font:inherit;background:none;color:inherit;padding:0}
+#skip{font-size:14px}
+#next{font-weight:600;letter-spacing:-.3px;font-size:16px;border-radius:40px;background:#20362d;color:white;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+#next span{font-size:22px;line-height:14px;font-weight:400}
+#dots{display:flex;gap:6px}i{display:block;height:7px;width:7px;background:currentColor;opacity:.3;border-radius:10px}i.on{opacity:1;width:22px}
+article{position:absolute;left:26px;right:26px;top:511px}
+h1{font:normal 56px/.95 Georgia,serif;letter-spacing:-3px;margin:0 0 17px}
+p{font-size:16px;letter-spacing:-.25px;line-height:1.45;max-width:312px;margin:0;opacity:.85}
+#art{position:absolute;top:0;width:100%;height:475px;overflow:hidden;z-index:-2}
+#art svg{width:100%;height:100%;display:block}
+#art:after{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg viewBox='0 0 165 165' xmlns='http://www.w3.org/2000/svg' width='165' height='165'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.76' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23888' filter='url(%23n)' opacity='.6' d='M0 0h165v165H0z'/%3E%3C/svg%3E");mix-blend-mode:soft-light}
+.full{background:#132f2b;color:#fff9df}
+.full #art{height:100%;color:#153732}
+.full article{top:497px}
+.full h1{font:600 56px/.98 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-3.6px}
+.full #next{background:#e7fa87;color:#15271f}
+.stamp #art{top:100px;left:50px;width:290px;height:350px;border-radius:50% 50% 7px 7px}
+.stamp article{text-align:center;top:490px}
+.stamp p{margin:auto}
+.stamp h1{font-size:52px;font-style:italic}
+.stamp #next{background:#b73717}
+.full header{color:#162f2a}
+.end #skip{visibility:hidden}
+</style>
+<main>
+<header><div class="logo"><svg viewBox="0 0 34 34" fill="currentColor"><path d="M2 26 15 4h5L8 26zm9 0L21 9l11 17h-7l-4-7-4 7z"/></svg>Cairn</div><button id="skip">Skip</button></header>
+<div id="art"></div>
+<article><h1></h1><p></p></article>
+<footer><div id="dots"></div><button id="next"></button></footer>
+</main>
+<script>
+const get=s=>document.querySelector(s);
+const style=location.hash.slice(1)||'paper';
+const main=get('main');
+const content=[
+ ['Find your<br>next trail.','Explore handpicked hikes, from quiet forest paths to high alpine passes.'],
+ ['Keep your<br>bearings.','Save a route before you leave and follow the trail even when the signal fades.'],
+ ['See you<br>out there.','Pack water, check the forecast and let someone know where you’re headed.']
+];
+function scene(n) {
+  const warm=style==='stamp'||n===1, tall=style==='full';
+  const colors=warm?['#f3ab66','#ffdf99','#fff3b9','#c55127','#932f20','#611f1b','#321d1b']:tall?['#87c8cc','#ffe19c','#fff7c0','#49807a','#206562','#174840','#132f2b']:['#89bde7','#ffe5bd','#ff6837','#4268a1','#27487b','#183e50','#0f2c2e'];
+  let seed=33+n*77;
+  const random=()=>((seed=seed*16807%2147483647)/2147483647);
+  function ridge(pts,color,noise=5){
+    let d='M-5 900';
+    for(let j=1;j<pts.length;j++){
+      let [x,y]=pts[j-1],[X,Y]=pts[j];
+      for(let i=x;i<X;i+=2) d+='L'+i+' '+Math.round(y+(Y-y)*(i-x)/(X-x)+noise*(random()-.5));
+    }
+    return '<path fill="'+color+'" d="'+d+'L401 900Z"/>';
+  }
+  let art='<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="'+colors[0]+'"/><stop offset="1" stop-color="'+colors[1]+'"/></linearGradient></defs><path fill="url(#sky)" d="M0 0h390v365H0z"/>';
+  art+='<circle cx="'+(warm?120:278)+'" cy="161" r="57" fill="'+colors[2]+'"/>';
+  art+=ridge([[-5,238],[50,214],[80,240],[112,211],[224,251],[307,202],[369,237],[400,216]],colors[3],9);
+  art+=ridge([[-5,288],[69,213],[95,200],[112,176],[130,172],[160,129],[177,159],[193,169],[222,212],[253,232],[308,307],[400,235]],colors[4],6);
+  art+='<path fill="#fff4d9" d="M63 222l36-30 14-19 16-4 31-43 10 16-10-6-2 23-12 6-8 27-6-11-12 11 7-16-12 4-10 17-8 1-11 13 14-7-11 14-25 10zM167 145l25 24 22 32-20-19-6 6-4-17zM144 192l-7 32-37 37 21-30 10-3z" opacity=".91"/>';
+  art+=ridge([[-5,250],[40,265],[135,304],[188,295],[266,266],[315,238],[347,227],[401,189]],colors[5],8);
+  art+=ridge([[-5,277],[74,306],[154,338],[260,326],[401,302]],colors[6],4);
+  art+='<path fill="'+colors[1]+'" d="M80 285Q215 314 350 301L238 317l-84 3z" opacity=".75"/>';
+  for(let k=0;k<145;k++){
+    let x=random()*404-6,y=350+random()*130-95*Math.pow(Math.abs(x-195)/195,1.4);
+    let h=12+random()*48+Math.abs(x-195)*.26;
+    art+='<path fill="'+colors[6]+'" transform="translate('+x+' '+y+') scale('+(h/100)+')" d="M0-100l10 36-5-2 11 29-8-4L21-8 3-9V6h-6V-9l-16 2 11-33-8 5 11-30-5 3z"/>';
+  }
+  art+='<path fill="'+(warm?'#f6824a':'#e9bf72')+'" d="M186 347q108 5 34 28t-21 39q93 22 107 64h-95q14-20-61-54t54-53q69-16-18-24"/>';
+  art+='<path stroke="#192f30" stroke-width="1.6" fill="none" d="M50 140q6-2 10 3 1-6 9-8m-1-15q7-2 10 3 3-6 10-8m6 26q4-2 8 2 2-5 7-7"/>';
+  if(tall) art+='<path fill="#132f2b" d="M0 467q230 17 390-13v400H0Z"/>';
+  return '<svg viewBox="0 0 390 '+(tall?844:475)+'" preserveAspectRatio="xMidYMid slice">'+art+'</svg>';
+}
+let page=0;
+function show(n){
+  page=n;
+  main.className=style+(n===2?' end':'');
+  get('h1').innerHTML=content[n][0];
+  get('p').textContent=content[n][1];
+  get('#art').innerHTML=scene(n);
+  get('#dots').innerHTML=content.map((_,i)=>'<i class="'+(n===i?'on':'')+'"></i>').join('');
+  get('#next').innerHTML=['Get started','Continue','Start over'][n]+' <span>→</span>';
+}
+get('#skip').onclick=()=>show(2);
+get('#next').onclick=()=>show((page+1)%3);
+show(0);
+</script>
+</html>
