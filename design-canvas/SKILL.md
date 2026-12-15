@@ -17,9 +17,15 @@ Use the user's existing design workflow and tools. This skill records outcomes a
 
 Capture all alternatives from one request in the same round. Use original generated images directly, or capture the rendered result from the actual browser, simulator or device. Settle fonts and assets. Match viewport, data, state, scroll and theme across alternatives unless intentionally varying them. Check the captures. If capture is unavailable explain what is missing instead of inventing an image.
 
-For websites, capture the full page as one image by default. Keep the intended browser viewport, scroll through the page to load deferred content, then return to the top and let the layout settle. Use full-page capture and record the full document height in CSS pixels. Check the top, middle and bottom for blank content, repeated sticky elements or clipping. For infinite feeds use a consistent finite cutoff and note it. Honor requests for a component, viewport or specific scroll state instead. If a full capture fails, disclose the missing extent.
+Capture the scope under review. For focused refinements capture the relevant section or component. For website audits and broad explorations, capture one full-page image per viewport size by default, without duplicate first-viewport captures. Keep the intended browser viewport, scroll through the page to load deferred content, then return to the top and let the layout settle. Use full-page capture and record the full document height in CSS pixels. Check the top, middle and bottom for blank content, repeated sticky elements or clipping. For infinite feeds use a consistent finite cutoff and note it. Honor requests for a component, viewport or specific scroll state instead. If a full capture fails, disclose the missing extent.
 
 Save unique local images such as `screenshots/02A-1.png`. Record **logical** width and height (a 1170 × 2532 capture at 3× is 390 × 844). Use natural dimensions if no scale is known. For a flow, put the screens in reading order within one variant. Preserve small standalone interactive HTML files in `prototypes/` under unique names. Optionally link a running app with an HTTP(S) URL without secrets. Omit unavailable prototypes. Never copy an entire app or overwrite earlier files.
+
+## Arrange groups
+
+- Follow the primary user journey, preserving the site's content order. Place secondary pages and exceptional states last. A site audit can be round 01. Continue the same board when exploring a redesign, without automatically repeating the original.
+- Each entry in `variants` is one independent group. For responsive work, group by page or design direction. Put Desktop and Mobile in the same `screens` array in that order with a shared ID. For example, “01B mobile” refers to the Mobile screen in group 01B. Keep names short. The viewer supplies slashes in **01B** / Blick Redesign / Mobile. Omit middle dots, redundant dimensions and repeated group names.
+- Groups continue horizontally without wrapping. Only for a requested row break set `"newRow": true` on the group starting the next row.
 
 Use a single assignment with strict JSON after the prefix. No comments, trailing commas, imports or other code.
 

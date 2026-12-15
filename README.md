@@ -37,18 +37,24 @@ Refresh the tab to see 02A and 02B. Earlier rounds keep their own images. To res
 | Previous or next round | ↑ / ↓ |
 | Step through the round | ← / → |
 | Fit all rounds | 1 |
-| Fit a clicked frame | 2 |
-| Return to the current round | Esc |
+| Zoom to a frame | Double-click it |
+| Return to the current round | Esc or 2 |
 | View at 100% | 0 or click the zoom percentage |
+
+## Layout
+
+A round reads left to right. New rounds appear below it. For a responsive audit, each page gets one ID shared by its desktop and mobile captures. Ask for “01B mobile” to refine just that screen. Continue the audit with a design exploration on the same board.
+
+The canvas leaves 100 px between related frames, 400 px between groups, 200 px plus label space between explicit rows, and 1,000 px between rounds. Wide rounds open at the left with about three desktop screens or two desktop/mobile pairs in view on a typical laptop. Pan horizontally for the rest.
 
 ## Long pages
 
-Websites default to a full-page screenshot. Long pages open at the top, with the round fitted to the available width up to 100%. Pan down to compare sections across variants. Press **1** for the full overview, then **Esc** to return to the current round. For a specific detail, ask for a viewport or component capture instead.
+Website audits and broad explorations default to one full-page image per viewport size. Long pages open at the top at up to 100% zoom. Pan down to compare sections across variants. Press **1** for the full overview, then **Esc** to return to the current round. For focused refinements the agent can capture just the relevant section or component.
 
 Existing boards keep their own viewer. To update one, replace only its `canvas.html` with a copy of [template.html](design-canvas/template.html). Keep the board data and captures in place.
 
 ## What gets saved
 
-Each `.design/<exploration>/` folder holds a copy of the viewer, a small `data.js` file, screenshots, and optional HTML prototypes. The agent appends rounds to the data file. Each image has logical dimensions so a 3× capture fits the same space as a 1× capture. Single screens sit side by side. In a flow, each direction has its own row.
+Each `.design/<exploration>/` folder holds a copy of the viewer, a small `data.js` file, screenshots, and optional HTML prototypes. The agent appends rounds to the data file. Each image has logical dimensions so a 3× capture fits the same space as a 1× capture. A group can contain a single image, responsive sizes, or a sequence of flow screens.
 
 A board preserves what a design looked like. Standalone prototypes can travel with the folder. Links to a running project may change or stop working. Keep private boards out of version control and only open boards you trust, since the viewer loads local JavaScript. The viewer itself makes no external requests. Your agent and linked prototypes may use online services.

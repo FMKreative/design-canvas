@@ -14,13 +14,13 @@ body{margin:0;overflow:hidden;background:#f4f4f3}
 section,figure{margin:0;position:absolute}
 h2{transform-origin:top left;transform:scale(min(var(--text-scale,1),var(--heading-limit)));position:absolute;display:flex;align-items:center;gap:20px;white-space:nowrap;margin:0;font-size:32px;letter-spacing:-1px;font-weight:600;line-height:48px}
 h2 span{font:500 25px ui-monospace,monospace;color:var(--muted);letter-spacing:-1px}
-figcaption{--factor:min(var(--text-scale,1),var(--label-limit));transform-origin:bottom left;transform:scale(var(--factor));display:flex;align-items:center;gap:12px;position:absolute;bottom:100%;width:calc(100% / var(--factor));height:56px;white-space:nowrap;font-size:21px;letter-spacing:-.35px;color:#5e6168}
-figcaption b{font:600 19px ui-monospace,monospace;color:#292c31}
+figcaption{--factor:min(var(--text-scale,1),var(--label-limit),var(--caption-fit,4));transform-origin:bottom left;transform:scale(var(--factor));display:flex;align-items:center;gap:9px;position:absolute;bottom:100%;width:calc(100% / var(--factor));height:56px;white-space:nowrap;font-size:21px;letter-spacing:-.35px;color:#5e6168}
+figcaption b{font:700 19px ui-monospace,monospace;color:#292c31}
 figcaption span{overflow:hidden;text-overflow:ellipsis}
 figcaption a{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--blue);text-decoration:none;font-weight:500}
 figcaption a:hover{text-decoration:underline}
-figure{background:#fff;box-shadow:0 0 0 1px #0001,0 3px 12px #2223;cursor:pointer}
-figure.selected,figure:focus-visible{outline:var(--ring,3px) solid var(--blue);outline-offset:var(--ring,3px)}
+figure{background:#fff;box-shadow:0 0 0 1px #0001,0 3px 12px #2223;cursor:zoom-in}
+#surface:active figure{cursor:grabbing}
 img{display:block;width:100%;height:100%;pointer-events:none;object-fit:contain}
 .missing{display:grid;place-items:center;color:#9b451c;font-size:20px;text-align:center;overflow-wrap:anywhere}
 .panel{position:fixed;display:flex;align-items:center;background:#fffffff5;border:1px solid #0001;box-shadow:0 3px 12px #0000000b,0 1px 2px #0001;border-radius:13px;padding:5px;gap:2px}
@@ -51,7 +51,7 @@ i{height:19px;width:1px;background:#0002;margin:0 5px}
 <button id="minus" aria-label="Zoom out" title="Zoom out (−)"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
 <button id="scale" title="Actual size (0)" aria-label="Actual size"></button>
 <button id="plus" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button><i></i>
-<button id="fit" title="Fit all (Shift 1)" aria-label="Fit all"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+<button id="fit" title="Fit all (1)" aria-label="Fit all"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
 </nav>
 <div id="notice" role="status">Open this file alongside data.js to view your board.</div>
 <script src="./data.js"></script>
@@ -60,7 +60,8 @@ i{height:19px;width:1px;background:#0002;margin:0 5px}
 const $ = selector => document.querySelector(selector);
 const surface = $('#surface'), world = $('#world'), rounds = [], frames = [];
 const clamp = (v,min,max) => Math.max(min, Math.min(max,v));
-let x=0, y=0, zoom=1, active=0, selected=null, whole, fitted;
+const gap={screen:100, group:400, row:200, round:1000};
+let x=0, y=0, zoom=1, active=0, whole, fitted;
 function element(parent, tag, text) {
   const node=document.createElement(tag);
   if(text!=null) node.textContent=text;
@@ -91,20 +92,27 @@ function build(board) {
     const heading=element(section,'h2');
     element(heading,'span',String(index+1).padStart(2,'0'));
     heading.append(String(round.title));
-    const flow=round.variants.some(v=>v.screens.length>1);
+    const hasGroups=round.variants.some(v=>v.screens.length>1);
     // Reserve room for labels that stay readable when a whole flow is in view.
     const screens=round.variants.flatMap(v=>v.screens);
     const longPage=screens.some(isLongPage);
     const maxWidth=Math.max(...screens.map(s=>s.width));
     const unit=clamp(maxWidth/540,1,longPage ? Math.min(4,screens.length) : 4);
     const labelLimit=Math.max(1.65,unit);
-    const headingLimit=flow?Math.max(1.45,unit):unit;
+    const headingLimit=hasGroups?Math.max(1.45,unit):unit;
     section.style.setProperty('--heading-limit',headingLimit);
     section.style.setProperty('--label-limit',labelLimit);
     let left=0, row=54*headingLimit+56*labelLimit, bottom=0, width=heading.offsetWidth*headingLimit;
+    const groupEnds=[];
     for(const variant of round.variants){
       if(!variant.screens?.length) throw Error('No screens for '+variant.id);
+      if(left && variant.newRow){
+        left=0;
+        row=bottom+gap.row+56*labelLimit;
+      }
+      if(left) left+=gap.group;
       for(const [step,screen] of variant.screens.entries()){
+        if(step) left+=gap.screen;
         const {width:w,height:h}=screen;
         if(![w,h].every(n=>Number.isFinite(n)&&n>0)) throw Error('Check dimensions for '+variant.id);
         const box=element(section,'figure');
@@ -113,9 +121,10 @@ function build(board) {
         frames.push(frame);
         const label=element(box,'figcaption');
         element(label,'b',variant.id);
-        const name=[variant.name,screen.name].filter(Boolean).join(' · ');
-        element(label,'span',name);
-        box.title=variant.id+' · '+name;
+        const name=[variant.name,screen.name].filter(Boolean).join(' / ').replace(/\s*·\s*/g,' / ');
+        if(name) element(label,'span','/ '+name);
+        box.title=[variant.id,name].filter(Boolean).join(' / ');
+        box.ondblclick=e=>{if(!e.target.closest('a')) focusFrame(frame)};
         const href=source(variant.prototype,true);
         if(!step && href){
           const link=element(label,'a','Open ↗');
@@ -132,29 +141,37 @@ function build(board) {
         const failed=()=>{
           img.remove();
           box.classList.add('missing');
-          element(box,'span','Missing image · '+screen.src);
+          element(box,'span','Missing image / '+screen.src);
         };
         img.onerror=failed;
         const src=source(screen.src);
         if(src) img.src=src; else failed();
         width=Math.max(width,left+w);
         bottom=Math.max(bottom,row+h);
-        left+=w+(flow?38:64);
+        left+=w;
       }
-      if(flow){left=0;row=bottom+56*labelLimit+48}
+      groupEnds.push(left);
     }
-    rounds.push({x:0,y:top,w:width,h:bottom,longPage});
+    rounds.push({x:0,y:top,w:width,h:bottom,longPage,maxWidth,groupEnds});
     widest=Math.max(widest,width);
-    top+=bottom+160;
+    top+=bottom+gap.round;
   }
-  whole={x:0,y:0,w:widest,h:top-160};
+  // Shrink long captions on narrow captures before falling back to ellipsis.
+  const captions=frames.map(({box,w})=>{
+    const label=box.querySelector('figcaption');
+    const contentWidth=[...label.children].reduce((sum,node)=>sum+node.scrollWidth+9,0);
+    return {label,limit:w/contentWidth};
+  });
+  for(const {label,limit} of captions){
+    label.style.setProperty('--caption-fit',Math.max(.8,limit));
+  }
+  whole={x:0,y:0,w:widest,h:top-gap.round};
   $('#notice').hidden=true;
   $('nav').hidden=false;
   go(rounds.length-1);
 }
 function paint(){
   world.style.transform='translate('+x+'px,'+y+'px) scale('+zoom+')';
-  world.style.setProperty('--ring',2/zoom+'px');
   world.style.setProperty('--text-scale',clamp(.68/zoom,.6,4));
   surface.style.backgroundPosition=x+'px '+y+'px';
   $('#scale').textContent=Math.round(100*zoom)+'%';
@@ -166,25 +183,31 @@ function fit(rect){
   fitted=rect;
   const side=Math.min(96,innerWidth*.09);
   const availableHeight=Math.max(50,innerHeight-182);
-  const widthZoom=(innerWidth-side)/rect.w;
-  zoom=rect.longPage ? Math.min(1,widthZoom) : Math.min(1.5,widthZoom,availableHeight/rect.h);
-  x=(innerWidth-rect.w*zoom)/2-rect.x*zoom;
-  const top=rect.longPage ? (innerHeight-availableHeight)/2 : (innerHeight-rect.h*zoom)/2;
+  // Open a wide round at its left edge. Prefer a complete group at the right edge.
+  // Whole-board and individual frame fits always use their full bounds.
+  let width=rect.w;
+  if(rect.groupEnds){
+    const count=clamp(Math.floor(innerWidth/360),1,3);
+    const limit=count*rect.maxWidth+(count-1)*gap.group;
+    if(width>limit){
+      const end=Math.max(0,...rect.groupEnds.filter(value=>value<=limit));
+      width=end>=limit*.7 ? end : limit;
+    }
+  }
+  const widthZoom=(innerWidth-side)/width;
+  const startAtTop=rect.longPage;
+  zoom=startAtTop ? Math.min(1,widthZoom) : Math.min(1.5,widthZoom,availableHeight/rect.h);
+  x=(width<rect.w ? side/2 : (innerWidth-width*zoom)/2)-rect.x*zoom;
+  const top=startAtTop ? (innerHeight-availableHeight)/2 : (innerHeight-rect.h*zoom)/2;
   y=top-rect.y*zoom;
   paint();
 }
-function select(frame){
-  selected?.box.classList.remove('selected');
-  selected=frame;
-  if(frame){active=frame.index;frame.box.classList.add('selected')}
-}
 function go(index){
-  select(null);
   active=clamp(index,0,rounds.length-1);
   fit(rounds[active]);
 }
 function focusFrame(frame){
-  select(frame);
+  active=frame.index;
   fit({...frame,y:frame.y-frame.labelHeight,h:frame.h+frame.labelHeight});
 }
 function move(px,py,z,dx=0,dy=0){
@@ -195,7 +218,7 @@ function move(px,py,z,dx=0,dy=0){
   y=py+(y-py)*z/zoom+dy;
   zoom=z;
   const center=(innerHeight/2-y)/zoom;
-  active=rounds.findIndex(r=>center<r.y+r.h+80);
+  active=rounds.findIndex(r=>center<r.y+r.h+gap.round/2);
   if(active<0) active=rounds.length-1;
   paint();
 }
@@ -205,7 +228,7 @@ $('#next').onclick=()=>go(active+1);
 $('#plus').onclick=()=>scaleTo(zoom*1.25);
 $('#minus').onclick=()=>scaleTo(zoom/1.25);
 $('#scale').onclick=()=>scaleTo(1);
-$('#fit').onclick=()=>{select(null);fit(whole)};
+$('#fit').onclick=()=>fit(whole);
 window.onresize=()=>{if(fitted) fit(fitted)};
 surface.addEventListener('wheel',e=>{
   if(!whole) return;
@@ -228,7 +251,8 @@ function pair(){
 }
 surface.onpointerdown=e=>{
   if(!whole||e.target.closest('a')||e.button>1) return;
-  surface.setPointerCapture(e.pointerId);
+  // Keep the original figure as the double-click target while panning.
+  (e.target.closest('figure')||surface).setPointerCapture(e.pointerId);
   pointers.set(e.pointerId,e);
   tap=pointers.size===1?e:null;
 };
@@ -246,23 +270,17 @@ surface.onpointermove=e=>{
     if(!tap) move(0,0,zoom,e.x-p.x,e.y-p.y);
   }
 };
-surface.onpointerup=e=>{
-  if(tap && pointers.has(e.pointerId)){
-    const box=tap.target.closest('figure');
-    select(frames.find(f=>f.box===box));
-    paint();
-  }
+surface.onpointerup=surface.onlostpointercapture=surface.onpointercancel=e=>{
   pointers.delete(e.pointerId);
   tap=null;
 };
-surface.onlostpointercapture=surface.onpointercancel=e=>{pointers.delete(e.pointerId);tap=null};
 window.onkeydown=e=>{
   if(!whole||e.metaKey||e.ctrlKey||e.altKey) return;
   const right=e.key==='ArrowRight';
   switch(e.key){
     case 'ArrowLeft': case 'ArrowRight': {
       const group=frames.filter(f=>f.index===active);
-      const i=group.indexOf(selected);
+      const i=group.findIndex(f=>f.box===fitted?.box);
       focusFrame(group[i<0?(right?0:group.length-1):clamp(i+(right?1:-1),0,group.length-1)]);
       break;
     }
@@ -270,7 +288,7 @@ window.onkeydown=e=>{
     case 'ArrowDown': go(active+1);break;
     case 'Escape': go(active);break;
     case '!': case '1': $('#fit').click();break;
-    case '@': case '2': selected?focusFrame(selected):go(active);break;
+    case '@': case '2': go(active);break;
     case '0': scaleTo(1);break;
     case '+': case '=': scaleTo(zoom*1.25);break;
     case '-': scaleTo(zoom/1.25);break;
