@@ -6,43 +6,83 @@
 <title>Design Canvas</title>
 <style>
 *{box-sizing:border-box}
-:root{font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#262729;--blue:#315efb;--muted:#686b72}
-body{margin:0;overflow:hidden;background:#f4f4f3}
-#surface{position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;cursor:grab;background-image:radial-gradient(#0001 .85px,transparent 1px);background-size:20px 20px}
-#surface:active{cursor:grabbing}
+:root{
+  font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --bg:#f4f4f3;--dot:#00000018;--ink:#262729;--blue:#315efb;--muted:#686b72;
+  --caption:#5e6168;--id:#292c31;--panel:#fffffff5;--border:#0001;--hover:#ededee;
+  --card:#fff;--shadow:0 0 0 1px #0001,0 3px 12px #2223;--sep:#0002;--warn:#9b451c;--pill:#0000000c;
+  color:var(--ink);
+}
+:root[data-theme="dark"]{
+  --bg:#161719;--dot:#ffffff1a;--ink:#e8eaee;--blue:#6b93ff;--muted:#989da6;
+  --caption:#a0a5ae;--id:#eef0f4;--panel:#202226f2;--border:#ffffff16;--hover:#2c2f35;
+  --card:#1f2125;--shadow:0 0 0 1px #ffffff16,0 4px 16px #0008;--sep:#ffffff1f;--warn:#f08a5d;--pill:#ffffff14;
+}
+body{margin:0;overflow:hidden;background:var(--bg)}
+#surface{position:fixed;inset:0;overflow:hidden;touch-action:none;user-select:none;cursor:grab}
+#surface.dragging{cursor:grabbing}
+#grid{position:absolute;inset:-20px;pointer-events:none;background-image:radial-gradient(var(--dot) .85px,transparent 1px);background-size:20px 20px;will-change:transform}
 #world{position:absolute;transform-origin:0 0;will-change:transform}
 section,figure{margin:0;position:absolute}
-h2{transform-origin:top left;transform:scale(min(var(--text-scale,1),var(--heading-limit)));position:absolute;display:flex;align-items:center;gap:20px;white-space:nowrap;margin:0;font-size:32px;letter-spacing:-1px;font-weight:600;line-height:48px}
-h2 span{font:500 25px ui-monospace,monospace;color:var(--muted);letter-spacing:-1px}
-figcaption{--factor:min(var(--text-scale,1),var(--label-limit),var(--caption-fit,4));transform-origin:bottom left;transform:scale(var(--factor));display:flex;align-items:center;gap:9px;position:absolute;bottom:100%;width:calc(100% / var(--factor));height:56px;white-space:nowrap;font-size:21px;letter-spacing:-.35px;color:#5e6168}
-figcaption b{font:700 19px ui-monospace,monospace;color:#292c31}
-figcaption span{overflow:hidden;text-overflow:ellipsis}
-figcaption a{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--blue);text-decoration:none;font-weight:500}
+h2{
+  --hs:min(var(--text-scale,1),var(--heading-limit));
+  --ls:min(var(--text-scale,1),var(--label-limit));
+  position:absolute;top:0;left:0;margin:0;
+  transform-origin:bottom left;
+  transform:translateY(calc(var(--row1) - 100% - 56px * var(--ls) - 12px * var(--hs))) scale(var(--hs));
+  display:flex;align-items:center;gap:18px;white-space:nowrap;
+  font-size:32px;letter-spacing:-1px;font-weight:600;line-height:48px;
+}
+h2 .num{font:500 25px ui-monospace,monospace;color:var(--muted);letter-spacing:-1px}
+h2 .lineage{display:inline-flex;align-items:center;gap:8px;font:500 18px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.2px;color:var(--muted);margin-left:4px}
+h2 .lineage a{font:600 17px ui-monospace,monospace;color:var(--blue);background:var(--pill);padding:3px 9px;border-radius:7px;text-decoration:none;line-height:1.3}
+h2 .lineage a:hover{text-decoration:underline}
+figcaption{
+  --factor:min(var(--text-scale,1),var(--label-limit),var(--caption-fit,4));
+  transform-origin:bottom left;transform:scale(var(--factor));
+  display:flex;align-items:center;gap:9px;position:absolute;bottom:100%;
+  width:calc(100% / var(--factor));height:56px;white-space:nowrap;
+  font-size:21px;letter-spacing:-.35px;color:var(--caption);contain:layout style;
+}
+figcaption .id{
+  border:0;background:none;padding:3px 6px;margin-left:-6px;border-radius:6px;
+  font:700 19px ui-monospace,monospace;color:var(--id);cursor:pointer;flex:none;line-height:1.2;
+}
+figcaption .id:hover{background:var(--pill)}
+figcaption .id[data-copied]{color:var(--blue)}
+figcaption .name{overflow:hidden;text-overflow:ellipsis}
+figcaption .ratio{flex:none;width:9px;height:9px;border-radius:50%;background:var(--warn);cursor:help}
+figcaption a{margin-left:auto;display:flex;align-items:center;gap:6px;color:var(--blue);text-decoration:none;font-weight:500;flex:none}
 figcaption a:hover{text-decoration:underline}
-figure{background:#fff;box-shadow:0 0 0 1px #0001,0 3px 12px #2223;cursor:zoom-in}
-#surface:active figure{cursor:grabbing}
+figure{background:var(--card);box-shadow:var(--shadow);cursor:zoom-in}
+#surface.dragging figure{cursor:grabbing}
 img{display:block;width:100%;height:100%;pointer-events:none;object-fit:contain}
-.missing{display:grid;place-items:center;color:#9b451c;font-size:20px;text-align:center;overflow-wrap:anywhere}
-.panel{position:fixed;display:flex;align-items:center;background:#fffffff5;border:1px solid #0001;box-shadow:0 3px 12px #0000000b,0 1px 2px #0001;border-radius:13px;padding:5px;gap:2px}
+.missing{display:grid;place-items:center;padding:24px;color:var(--warn);font-size:20px;text-align:center;overflow-wrap:anywhere}
+.panel{position:fixed;display:flex;align-items:center;background:var(--panel);border:1px solid var(--border);box-shadow:0 3px 12px #00000012,0 1px 2px var(--border);border-radius:13px;padding:5px;gap:2px}
 header{left:18px;top:18px;max-width:calc(100% - 36px)}
 header svg{color:var(--blue);margin:0 8px;flex:none}
 h1{font-size:14px;font-weight:600;margin:8px 12px 8px 2px;letter-spacing:-.25px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 nav{bottom:20px;left:50%;transform:translateX(-50%)}
-button{display:grid;place-items:center;height:34px;min-width:34px;border:0;background:none;border-radius:8px;font:500 13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;color:inherit;cursor:pointer}
-button:hover:enabled{background:#ededee}
-button:focus-visible,a:focus-visible{outline:2px solid var(--blue)}
-button:disabled{opacity:.28;cursor:default}
+nav button{display:grid;place-items:center;height:34px;min-width:34px;border:0;background:none;border-radius:8px;font:500 13px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;color:inherit;cursor:pointer}
+nav button:hover:enabled{background:var(--hover)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+nav button:disabled{opacity:.28;cursor:default}
 svg{display:block;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #scale{min-width:58px}
 #counter{font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums;padding:0 4px}
-i{height:19px;width:1px;background:#0002;margin:0 5px}
-#notice{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-width:460px;line-height:1.6;overflow-wrap:anywhere}
+i{height:19px;width:1px;background:var(--sep);margin:0 5px}
+#notice{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);max-width:480px;line-height:1.6;overflow-wrap:anywhere;color:var(--ink)}
 [hidden]{display:none!important}
-@media(max-width:420px){nav{gap:0;bottom:12px}button{min-width:30px;padding:3px}i{margin:0 2px}header{left:12px;top:12px}}
+@media(max-width:460px){nav{gap:0;bottom:12px}nav button{min-width:30px;padding:3px}i{margin:0 2px}header{left:12px;top:12px}}
 </style>
+<script>
+try{if(localStorage.getItem('design-canvas-theme')==='dark')document.documentElement.dataset.theme='dark'}catch{}
+window.__dataError=null;
+window.addEventListener('error',e=>{if(e.filename&&/data\.js(?:$|[?#])/.test(e.filename))window.__dataError=e.message+(e.lineno?' (line '+e.lineno+')':'')});
+</script>
 </head>
 <body>
-<main id="surface" aria-label="Design rounds"><div id="world"></div></main>
+<main id="surface" aria-label="Design rounds"><div id="grid" aria-hidden="true"></div><div id="world"></div></main>
 <header class="panel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v8H3zM14 3h7v8h-7zM3 15h7v6H3z" fill="currentColor" stroke="none"/><path d="M14 15h7v6h-7z" stroke-width="1.5"/></svg><h1>Design Canvas</h1></header>
 <nav class="panel" aria-label="Canvas controls" hidden>
 <button id="prev" aria-label="Previous round" title="Previous round (↑)"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
@@ -52,253 +92,571 @@ i{height:19px;width:1px;background:#0002;margin:0 5px}
 <button id="scale" title="Actual size (0)" aria-label="Actual size"></button>
 <button id="plus" aria-label="Zoom in" title="Zoom in (+)"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button><i></i>
 <button id="fit" title="Fit all (1)" aria-label="Fit all"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+<button id="theme" title="Toggle canvas theme (T)" aria-label="Toggle canvas theme"><svg viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
 </nav>
 <div id="notice" role="status">Open this file alongside data.js to view your board.</div>
-<script src="./data.js"></script>
+<script src="./data.js" onerror="window.__dataError='data.js could not be loaded. Check that it sits beside canvas.html.'"></script>
 <script>
 'use strict';
 const $ = selector => document.querySelector(selector);
-const surface = $('#surface'), world = $('#world'), rounds = [], frames = [];
-const clamp = (v,min,max) => Math.max(min, Math.min(max,v));
-const gap={screen:100, group:400, row:200, round:1000};
-let x=0, y=0, zoom=1, active=0, whole, fitted;
-function element(parent, tag, text) {
-  const node=document.createElement(tag);
-  if(text!=null) node.textContent=text;
+const surface = $('#surface'), grid = $('#grid'), world = $('#world');
+const scaleEl = $('#scale'), counterEl = $('#counter'), prevEl = $('#prev'), nextEl = $('#next');
+const rounds = [], frames = [], byRound = [], byVariant = new Map();
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+const gap = { screen: 100, group: 400, row: 200, round: 1000 };
+const MAX_CONCURRENT_DECODES = 6, UNLOAD_THRESHOLD = 16;
+
+let x = 0, y = 0, zoom = 1, minZoom = .02, active = 0, whole, fitted;
+let lastZoom = NaN, lastActive = -1, raf = 0, imgTimer = 0, pendingDecodes = 0;
+
+function element(parent, tag, text, cls) {
+  const node = document.createElement(tag);
+  if (text != null) node.textContent = text;
+  if (cls) node.className = cls;
   parent.append(node);
   return node;
 }
-function source(path, prototype=false) {
-  if(typeof path!=='string' || !path.trim()) return null;
-  if(prototype && /^https?:\/\//i.test(path)) return path;
-  if(/^[./\\]|[:\\?#%]|(^|\/)\.\.(\/|$)/.test(path)) return null;
-  return (prototype ? /\.html?$/i : /\.(png|jpe?g|webp|gif|avif|svg)$/i).test(path) ? path : null;
+
+function source(raw, prototype = false) {
+  if (typeof raw !== 'string') return null;
+  let path = raw.trim();
+  if (!path || /[\x00-\x1f]/.test(path)) return null;
+  if (prototype && /^https?:\/\//i.test(path)) {
+    try {
+      const url = new URL(path);
+      if ((url.protocol !== 'http:' && url.protocol !== 'https:') || url.username || url.password) return null;
+      return url.href;
+    } catch { return null; }
+  }
+  path = path.replace(/^(?:\.\/)+/, '');
+  const split = prototype ? path.search(/[?#]/) : -1;
+  const file = split < 0 ? path : path.slice(0, split);
+  const tail = split < 0 ? '' : path.slice(split);
+  if (!file || /^[./\\]|[:\\?#%]|(^|\/)\.\.(\/|$)/.test(file)) return null;
+  const ok = prototype ? /\.html?$/i.test(file) : /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(file);
+  return ok ? file + tail : null;
 }
+
 // Check individual logical screen sizes so stacked phone flows still fit as a whole.
-function isLongPage({width, height}) {
-  return height >= 3*width || (height >= 1920 && height >= 1.5*width);
+function isLongPage({ width, height }) {
+  return height >= 3 * width || (height >= 1920 && height >= 1.5 * width);
 }
+
+function copyText(text, btn, label) {
+  const mark = () => {
+    btn.dataset.copied = '1';
+    btn.textContent = 'Copied';
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.textContent = label; delete btn.dataset.copied; }, 900);
+  };
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(mark, () => fallbackCopy(text, mark));
+  } else {
+    fallbackCopy(text, mark);
+  }
+}
+
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;opacity:0';
+  document.body.append(ta);
+  ta.select();
+  try { document.execCommand('copy'); done(); } catch {}
+  ta.remove();
+}
+
 function build(board) {
-  if(!board?.rounds?.length){
-    $('#notice').textContent='No rounds found. Check that data.js is beside this file and contains a board with at least one round.';
+  if (window.__dataError) {
+    $('#notice').textContent = 'Check data.js — ' + window.__dataError;
     return;
   }
-  document.title=$('h1').textContent=board.title || 'Design Canvas';
-  let top=0, widest=0;
-  for(const [index,round] of board.rounds.entries()){
-    if(!round.variants?.length) throw Error('No variants in round '+(index+1));
-    const section=element(world,'section');
-    section.style.top=top+'px';
-    const heading=element(section,'h2');
-    element(heading,'span',String(index+1).padStart(2,'0'));
-    heading.append(String(round.title));
-    const hasGroups=round.variants.some(v=>v.screens.length>1);
-    // Reserve room for labels that stay readable when a whole flow is in view.
-    const screens=round.variants.flatMap(v=>v.screens);
-    const longPage=screens.some(isLongPage);
-    const maxWidth=Math.max(...screens.map(s=>s.width));
-    const unit=clamp(maxWidth/540,1,longPage ? Math.min(4,screens.length) : 4);
-    const labelLimit=Math.max(1.65,unit);
-    const headingLimit=hasGroups?Math.max(1.45,unit):unit;
-    section.style.setProperty('--heading-limit',headingLimit);
-    section.style.setProperty('--label-limit',labelLimit);
-    let left=0, row=54*headingLimit+56*labelLimit, bottom=0, width=heading.offsetWidth*headingLimit;
-    const groupEnds=[];
-    for(const variant of round.variants){
-      if(!variant.screens?.length) throw Error('No screens for '+variant.id);
-      if(left && variant.newRow){
-        left=0;
-        row=bottom+gap.row+56*labelLimit;
+  if (!board?.rounds?.length) {
+    $('#notice').textContent = 'No rounds found. Check that data.js is beside this file and contains a board with at least one round.';
+    return;
+  }
+  document.title = $('h1').textContent = board.title || 'Design Canvas';
+  const frag = document.createDocumentFragment();
+  const seenIds = new Set();
+  const pendingMeasure = [];
+  let top = 0;
+
+  for (const [index, round] of board.rounds.entries()) {
+    if (!round?.variants?.length) throw Error('No variants in round ' + (index + 1));
+    for (const variant of round.variants) {
+      if (!variant?.id || typeof variant.id !== 'string') throw Error('Missing variant id in round ' + (index + 1));
+      if (seenIds.has(variant.id)) throw Error('Duplicate variant id ' + variant.id);
+      seenIds.add(variant.id);
+      if (!variant.screens?.length) throw Error('No screens for ' + variant.id);
+    }
+
+    const section = element(frag, 'section');
+    section.style.top = top + 'px';
+    const heading = element(section, 'h2');
+    element(heading, 'span', String(index + 1).padStart(2, '0'), 'num');
+    heading.append(round.title != null ? String(round.title) : 'Round ' + (index + 1));
+
+    const refs = Array.isArray(round.basedOn) ? round.basedOn.filter(id => typeof id === 'string' && byVariant.has(id)) : [];
+    if (refs.length) {
+      const lineage = element(heading, 'span', 'from', 'lineage');
+      for (const ref of refs) {
+        const a = element(lineage, 'a', ref);
+        a.href = '#' + encodeURIComponent(ref);
+        a.onclick = e => { e.preventDefault(); focusById(ref); };
       }
-      if(left) left+=gap.group;
-      for(const [step,screen] of variant.screens.entries()){
-        if(step) left+=gap.screen;
-        const {width:w,height:h}=screen;
-        if(![w,h].every(n=>Number.isFinite(n)&&n>0)) throw Error('Check dimensions for '+variant.id);
-        const box=element(section,'figure');
-        Object.assign(box.style,{left:left+'px',top:row+'px',width:w+'px',height:h+'px'});
-        const frame={box,index,x:left,y:top+row,w,h,labelHeight:56*labelLimit,longPage:isLongPage(screen)};
-        frames.push(frame);
-        const label=element(box,'figcaption');
-        element(label,'b',variant.id);
-        const name=[variant.name,screen.name].filter(Boolean).join(' / ').replace(/\s*·\s*/g,' / ');
-        if(name) element(label,'span','/ '+name);
-        box.title=[variant.id,name].filter(Boolean).join(' / ');
-        box.ondblclick=e=>{if(!e.target.closest('a')) focusFrame(frame)};
-        const href=source(variant.prototype,true);
-        if(!step && href){
-          const link=element(label,'a','Open ↗');
-          link.href=href;
-          link.target='_blank';
-          link.rel='noopener noreferrer';
-          link.setAttribute('aria-label','Open '+variant.id+' prototype');
-          link.onfocus=()=>{if(link.matches(':focus-visible')) focusFrame(frame)};
-        }
-        const img=element(box,'img');
-        img.alt=box.title;
-        img.loading='lazy';
-        img.decoding='async';
-        const failed=()=>{
-          img.remove();
-          box.classList.add('missing');
-          element(box,'span','Missing image / '+screen.src);
+    }
+
+    const screens = round.variants.flatMap(v => v.screens);
+    for (const s of screens) {
+      if (![s?.width, s?.height].every(n => Number.isFinite(n) && n > 0)) {
+        throw Error('Check dimensions in round ' + (index + 1));
+      }
+    }
+    const hasGroups = round.variants.some(v => v.screens.length > 1);
+    const longPage = screens.some(isLongPage);
+    const maxWidth = Math.max(...screens.map(s => s.width));
+    const unit = clamp(maxWidth / 540, 1, longPage ? Math.min(4, screens.length) : 4);
+    const labelLimit = Math.max(1.65, unit);
+    const headingLimit = hasGroups ? Math.max(1.45, unit) : unit;
+    const row1 = 60 * headingLimit + 56 * labelLimit;
+    section.style.setProperty('--heading-limit', headingLimit);
+    section.style.setProperty('--label-limit', labelLimit);
+    section.style.setProperty('--row1', row1 + 'px');
+
+    let left = 0, row = row1, bottom = 0, width = 0, rowIndex = 0;
+    const firstRowGroupEnds = [], firstRowScreenEnds = [], roundFrames = [];
+    byRound.push(roundFrames);
+
+    for (const variant of round.variants) {
+      if (left && variant.newRow) {
+        left = 0;
+        row = bottom + gap.row + 56 * labelLimit;
+        rowIndex++;
+      }
+      if (left) left += gap.group;
+      const variantHref = source(variant.prototype, true);
+
+      for (const [step, screen] of variant.screens.entries()) {
+        if (step) left += gap.screen;
+        const { width: w, height: h } = screen;
+        const box = element(section, 'figure');
+        Object.assign(box.style, { left: left + 'px', top: row + 'px', width: w + 'px', height: h + 'px' });
+
+        const label = element(box, 'figcaption');
+        const idBtn = element(label, 'button', variant.id, 'id');
+        idBtn.type = 'button';
+        const copyRef = screen.name ? variant.id + ' ' + screen.name.toLowerCase() : variant.id;
+        idBtn.title = 'Copy "' + copyRef + '"';
+        idBtn.setAttribute('aria-label', 'Copy ' + copyRef);
+        idBtn.onclick = e => { e.stopPropagation(); copyText(copyRef, idBtn, variant.id); };
+
+        const name = [variant.name, screen.name].filter(Boolean).join(' / ').replace(/\s*·\s*/g, ' / ');
+        if (name) element(label, 'span', '/ ' + name, 'name');
+        box.title = [variant.id, name].filter(Boolean).join(' / ');
+
+        const screenHref = source(screen.prototype, true);
+        const href = screenHref || (!step ? variantHref : null);
+
+        const img = element(box, 'img');
+        img.alt = box.title;
+        img.decoding = 'async';
+
+        const frame = {
+          box, img, label, src: source(screen.src), rawSrc: screen.src,
+          index, id: variant.id, screenName: screen.name || '', copyRef,
+          x: left, y: top + row, w, h, labelLimit, captionFit: 4,
+          longPage: isLongPage(screen), mounted: false, loading: false, failed: false
         };
-        img.onerror=failed;
-        const src=source(screen.src);
-        if(src) img.src=src; else failed();
-        width=Math.max(width,left+w);
-        bottom=Math.max(bottom,row+h);
-        left+=w;
+        frames.push(frame);
+        roundFrames.push(frame);
+        if (!byVariant.has(variant.id)) byVariant.set(variant.id, []);
+        byVariant.get(variant.id).push(frame);
+
+        box.ondblclick = e => { if (!e.target.closest('a,button')) focusFrame(frame); };
+
+        if (href) {
+          const link = element(label, 'a', 'Open ↗');
+          link.href = href;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.setAttribute('aria-label', 'Open ' + variant.id + ' prototype');
+          link.onfocus = () => { if (link.matches(':focus-visible')) focusFrame(frame); };
+        }
+
+        if (!frame.src) markMissing(frame);
+        width = Math.max(width, left + w);
+        bottom = Math.max(bottom, row + h);
+        left += w;
+        if (rowIndex === 0) firstRowScreenEnds.push(left);
       }
-      groupEnds.push(left);
+      if (rowIndex === 0) firstRowGroupEnds.push(left);
     }
-    rounds.push({x:0,y:top,w:width,h:bottom,longPage,maxWidth,groupEnds});
-    widest=Math.max(widest,width);
-    top+=bottom+gap.round;
+
+    const roundObj = {
+      x: 0, y: top, w: width, h: bottom, row1, headingLimit, labelLimit,
+      longPage, maxWidth, groupEnds: firstRowGroupEnds, screenEnds: firstRowScreenEnds
+    };
+    rounds.push(roundObj);
+    pendingMeasure.push({ heading, roundObj });
+    top += bottom + gap.round;
   }
-  // Shrink long captions on narrow captures before falling back to ellipsis.
-  const captions=frames.map(({box,w})=>{
-    const label=box.querySelector('figcaption');
-    const contentWidth=[...label.children].reduce((sum,node)=>sum+node.scrollWidth+9,0);
-    return {label,limit:w/contentWidth};
+
+  world.append(frag);
+
+  // Single batched read pass after mount (no per-round forced reflow).
+  let widest = 0;
+  for (const { heading, roundObj } of pendingMeasure) {
+    roundObj.w = Math.max(roundObj.w, heading.offsetWidth * roundObj.headingLimit);
+    widest = Math.max(widest, roundObj.w);
+  }
+  const captions = frames.map(frame => {
+    const contentWidth = [...frame.label.children].reduce((sum, node) => sum + node.scrollWidth + 9, 0) - 9;
+    return { frame, limit: contentWidth > 0 ? frame.w / contentWidth : 4 };
   });
-  for(const {label,limit} of captions){
-    label.style.setProperty('--caption-fit',Math.max(.8,limit));
+
+  // Single batched write pass.
+  for (const { frame, limit } of captions) {
+    frame.captionFit = Math.max(.8, limit);
+    frame.label.style.setProperty('--caption-fit', frame.captionFit);
   }
-  whole={x:0,y:0,w:widest,h:top-gap.round};
-  $('#notice').hidden=true;
-  $('nav').hidden=false;
-  go(rounds.length-1);
+
+  whole = { x: 0, y: 0, w: widest, h: top - gap.round };
+  $('#notice').hidden = true;
+  $('nav').hidden = false;
+  if (!applyHash()) go(rounds.length - 1);
 }
-function paint(){
-  world.style.transform='translate('+x+'px,'+y+'px) scale('+zoom+')';
-  world.style.setProperty('--text-scale',clamp(.68/zoom,.6,4));
-  surface.style.backgroundPosition=x+'px '+y+'px';
-  $('#scale').textContent=Math.round(100*zoom)+'%';
-  $('#counter').textContent=(active+1)+' / '+rounds.length;
-  $('#prev').disabled=active===0;
-  $('#next').disabled=active===rounds.length-1;
+
+function markMissing(frame) {
+  if (frame.failed) return;
+  frame.failed = true;
+  frame.mounted = false;
+  frame.img.remove();
+  frame.box.classList.add('missing');
+  element(frame.box, 'span', 'Missing image / ' + frame.rawSrc);
 }
-function fit(rect){
-  fitted=rect;
-  const side=Math.min(96,innerWidth*.09);
-  const availableHeight=Math.max(50,innerHeight-182);
-  // Open a wide round at its left edge. Prefer a complete group at the right edge.
-  // Whole-board and individual frame fits always use their full bounds.
-  let width=rect.w;
-  if(rect.groupEnds){
-    const count=clamp(Math.floor(innerWidth/360),1,3);
-    const limit=count*rect.maxWidth+(count-1)*gap.group;
-    if(width>limit){
-      const end=Math.max(0,...rect.groupEnds.filter(value=>value<=limit));
-      width=end>=limit*.7 ? end : limit;
+
+function mountImage(frame) {
+  if (frame.mounted || frame.loading || frame.failed || !frame.src) return;
+  frame.loading = true;
+  pendingDecodes++;
+  const done = () => {
+    if (!frame.loading) return;
+    frame.loading = false;
+    pendingDecodes = Math.max(0, pendingDecodes - 1);
+    syncImages();
+  };
+  frame.img.onload = () => {
+    frame.mounted = true;
+    const nw = frame.img.naturalWidth, nh = frame.img.naturalHeight;
+    if (nw && nh && !frame.ratioChecked) {
+      frame.ratioChecked = true;
+      const diff = Math.abs((frame.w / frame.h) - (nw / nh)) / (nw / nh);
+      if (diff > .03) {
+        const dot = element(frame.label, 'span', '', 'ratio');
+        dot.title = `Aspect ratio mismatch: recorded ${frame.w}×${frame.h}, image is ${nw}×${nh}px`;
+        const link = frame.label.querySelector('a');
+        if (link) frame.label.insertBefore(dot, link);
+      }
+    }
+    done();
+  };
+  frame.img.onerror = () => { markMissing(frame); done(); };
+  frame.img.src = frame.src;
+}
+
+function syncImages() {
+  if (!whole) return;
+  const vx0 = -x / zoom, vy0 = -y / zoom;
+  const vw = innerWidth / zoom, vh = innerHeight / zoom;
+  const vx1 = vx0 + vw, vy1 = vy0 + vh;
+  const cx = (vx0 + vx1) / 2, cy = (vy0 + vy1) / 2;
+
+  const loadPadX = vw * 1.1, loadPadY = vh * 1.1;
+  const unloadPadX = vw * 3.5, unloadPadY = vh * 3.5;
+
+  let mountedCount = 0;
+  const toLoad = [], toUnload = [];
+
+  for (const f of frames) {
+    if (f.failed || !f.src) continue;
+    if (f.mounted) mountedCount++;
+    const inLoad = f.x + f.w >= vx0 - loadPadX && f.x <= vx1 + loadPadX &&
+                   f.y + f.h >= vy0 - loadPadY && f.y <= vy1 + loadPadY;
+    if (inLoad && !f.mounted && !f.loading) {
+      const dist = Math.hypot((f.x + f.w / 2) - cx, (f.y + f.h / 2) - cy);
+      toLoad.push({ f, dist });
+    } else if (f.mounted && !inLoad) {
+      const inKeep = f.x + f.w >= vx0 - unloadPadX && f.x <= vx1 + unloadPadX &&
+                     f.y + f.h >= vy0 - unloadPadY && f.y <= vy1 + unloadPadY;
+      if (!inKeep) toUnload.push(f);
     }
   }
-  const widthZoom=(innerWidth-side)/width;
-  const startAtTop=rect.longPage;
-  zoom=startAtTop ? Math.min(1,widthZoom) : Math.min(1.5,widthZoom,availableHeight/rect.h);
-  x=(width<rect.w ? side/2 : (innerWidth-width*zoom)/2)-rect.x*zoom;
-  const top=startAtTop ? (innerHeight-availableHeight)/2 : (innerHeight-rect.h*zoom)/2;
-  y=top-rect.y*zoom;
-  paint();
+
+  if (mountedCount > UNLOAD_THRESHOLD && toUnload.length) {
+    for (const f of toUnload) {
+      if (mountedCount <= UNLOAD_THRESHOLD) break;
+      f.img.onload = f.img.onerror = null;
+      f.img.removeAttribute('src');
+      f.mounted = false;
+      mountedCount--;
+    }
+  }
+
+  if (toLoad.length && pendingDecodes < MAX_CONCURRENT_DECODES) {
+    toLoad.sort((a, b) => a.dist - b.dist);
+    for (const { f } of toLoad) {
+      if (pendingDecodes >= MAX_CONCURRENT_DECODES) break;
+      mountImage(f);
+    }
+  }
 }
-function go(index){
-  active=clamp(index,0,rounds.length-1);
+
+function flushPaint(immediateImages = false) {
+  raf = 0;
+  world.style.transform = 'translate3d(' + x + 'px,' + y + 'px,0) scale(' + zoom + ')';
+  const gx = ((x % 20) + 20) % 20, gy = ((y % 20) + 20) % 20;
+  grid.style.transform = 'translate3d(' + gx + 'px,' + gy + 'px,0)';
+  if (zoom !== lastZoom) {
+    lastZoom = zoom;
+    world.style.setProperty('--text-scale', clamp(.68 / zoom, .6, 4));
+    scaleEl.textContent = Math.round(100 * zoom) + '%';
+  }
+  if (active !== lastActive) {
+    lastActive = active;
+    counterEl.textContent = (active + 1) + ' / ' + rounds.length;
+    prevEl.disabled = active === 0;
+    nextEl.disabled = active === rounds.length - 1;
+  }
+  clearTimeout(imgTimer);
+  if (immediateImages) syncImages();
+  else imgTimer = setTimeout(syncImages, 80);
+}
+
+function schedulePaint() {
+  if (!raf) raf = requestAnimationFrame(() => flushPaint(false));
+}
+
+function fit(rect) {
+  fitted = rect;
+  const side = Math.min(96, innerWidth * .09);
+  const availableHeight = Math.max(50, innerHeight - 182);
+  let width = rect.w;
+  if (rect.groupEnds) {
+    const count = clamp(Math.floor(innerWidth / 360), 1, 3);
+    const limit = count * rect.maxWidth + (count - 1) * gap.group;
+    if (width > limit) {
+      const groupEnd = Math.max(0, ...rect.groupEnds.filter(v => v <= limit));
+      const screenEnd = Math.max(0, ...(rect.screenEnds || []).filter(v => v <= limit));
+      if (groupEnd >= limit * .7) width = groupEnd;
+      else if (screenEnd >= limit * .6) width = screenEnd;
+      else width = limit;
+    }
+  }
+  const widthZoom = (innerWidth - side) / width;
+  const startAtTop = rect.longPage;
+
+  // For frame or round fits, compute visual top offset at the target zoom to avoid dead gaps.
+  let visualTop = 0, visualHeight = rect.h;
+  if (rect.box) {
+    const zEst = startAtTop ? Math.min(1, widthZoom) : Math.min(1.5, widthZoom, availableHeight / rect.h);
+    const factor = Math.min(clamp(.68 / zEst, .6, 4), rect.labelLimit, rect.captionFit);
+    const labelH = 56 * factor;
+    visualTop = -labelH;
+    visualHeight = rect.h + labelH;
+  } else if (rect.row1 != null) {
+    const zEst = startAtTop ? Math.min(1, widthZoom) : Math.min(1.5, widthZoom, availableHeight / rect.h);
+    const ts = clamp(.68 / zEst, .6, 4);
+    const hs = Math.min(ts, rect.headingLimit);
+    const ls = Math.min(ts, rect.labelLimit);
+    visualTop = Math.max(0, rect.row1 - 56 * ls - 60 * hs);
+    visualHeight = rect.h - visualTop;
+  }
+
+  zoom = startAtTop ? Math.min(1, widthZoom) : Math.min(1.5, widthZoom, availableHeight / visualHeight);
+  minZoom = Math.min(minZoom, zoom);
+  x = (width < rect.w ? side / 2 : (innerWidth - width * zoom) / 2) - rect.x * zoom;
+  const topPad = startAtTop ? 80 : (innerHeight - visualHeight * zoom) / 2;
+  y = topPad - (rect.y + visualTop) * zoom;
+  flushPaint(true);
+}
+
+function go(index) {
+  active = clamp(index, 0, rounds.length - 1);
   fit(rounds[active]);
 }
-function focusFrame(frame){
-  active=frame.index;
-  fit({...frame,y:frame.y-frame.labelHeight,h:frame.h+frame.labelHeight});
+
+function focusFrame(frame) {
+  active = frame.index;
+  fit(frame);
 }
-function move(px,py,z,dx=0,dy=0){
-  if(!whole) return;
-  fitted=null;
-  z=clamp(z,Math.min(.02,zoom),6);
-  x=px+(x-px)*z/zoom+dx;
-  y=py+(y-py)*z/zoom+dy;
-  zoom=z;
-  const center=(innerHeight/2-y)/zoom;
-  active=rounds.findIndex(r=>center<r.y+r.h+gap.round/2);
-  if(active<0) active=rounds.length-1;
-  paint();
+
+function focusById(id, screenHint = '') {
+  const list = byVariant.get(id);
+  if (!list?.length) return false;
+  const hint = screenHint.trim().toLowerCase();
+  const match = hint ? list.find(f => f.screenName.toLowerCase() === hint) : null;
+  focusFrame(match || list[0]);
+  return true;
 }
-function scaleTo(z){move(innerWidth/2,innerHeight/2,z)}
-$('#prev').onclick=()=>go(active-1);
-$('#next').onclick=()=>go(active+1);
-$('#plus').onclick=()=>scaleTo(zoom*1.25);
-$('#minus').onclick=()=>scaleTo(zoom/1.25);
-$('#scale').onclick=()=>scaleTo(1);
-$('#fit').onclick=()=>fit(whole);
-window.onresize=()=>{if(fitted) fit(fitted)};
-surface.addEventListener('wheel',e=>{
-  if(!whole) return;
+
+function applyHash() {
+  const raw = decodeURIComponent(location.hash.slice(1)).trim();
+  if (!raw) return false;
+  if (raw.toLowerCase() === 'all') { fit(whole); return true; }
+  const rMatch = raw.match(/^(?:r|round-?)(\d+)$/i);
+  if (rMatch) {
+    const idx = Number(rMatch[1]) - 1;
+    if (idx >= 0 && idx < rounds.length) { go(idx); return true; }
+  }
+  const [id, ...rest] = raw.split(/[\/]/);
+  return focusById(id, rest.join('/'));
+}
+
+function move(px, py, z, dx = 0, dy = 0) {
+  if (!whole || !Number.isFinite(z)) return;
+  fitted = null;
+  z = clamp(z, minZoom, 6);
+  x = px + (x - px) * z / zoom + dx;
+  y = py + (y - py) * z / zoom + dy;
+  zoom = z;
+  const center = (innerHeight / 2 - y) / zoom;
+  active = rounds.findIndex(r => center < r.y + r.h + gap.round / 2);
+  if (active < 0) active = rounds.length - 1;
+  schedulePaint();
+}
+
+function scaleTo(z) { move(innerWidth / 2, innerHeight / 2, z); }
+
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  if (next === 'dark') document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem('design-canvas-theme', next); } catch {}
+}
+
+prevEl.onclick = () => go(active - 1);
+nextEl.onclick = () => go(active + 1);
+$('#plus').onclick = () => scaleTo(zoom * 1.25);
+$('#minus').onclick = () => scaleTo(zoom / 1.25);
+scaleEl.onclick = () => scaleTo(1);
+$('#fit').onclick = () => fit(whole);
+$('#theme').onclick = toggleTheme;
+window.onresize = () => { if (fitted) fit(fitted); else schedulePaint(); };
+window.addEventListener('hashchange', applyHash);
+
+surface.addEventListener('wheel', e => {
+  if (!whole) return;
   e.preventDefault();
-  const unit=e.deltaMode===1?16:e.deltaMode===2?innerHeight:1;
-  if(e.ctrlKey||e.metaKey) move(e.clientX,e.clientY,zoom*Math.exp(-e.deltaY*unit*.01));
-  else move(0,0,zoom,-e.deltaX*unit,-e.deltaY*unit);
-},{passive:false});
-let gestureZoom;
-surface.addEventListener('gesturestart',e=>{e.preventDefault();gestureZoom=zoom});
-surface.addEventListener('gesturechange',e=>{
+  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
+  if (e.ctrlKey || e.metaKey) {
+    const discrete = e.deltaMode !== 0 || Math.abs(e.deltaY) >= 50;
+    const dy = discrete ? clamp(e.deltaY * unit, -60, 60) : e.deltaY * unit;
+    move(e.clientX, e.clientY, zoom * Math.exp(-dy * (discrete ? .003 : .01)));
+  } else if (e.shiftKey && !e.deltaX) {
+    move(0, 0, zoom, -e.deltaY * unit, 0);
+  } else {
+    move(0, 0, zoom, -e.deltaX * unit, -e.deltaY * unit);
+  }
+}, { passive: false });
+
+surface.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
+
+let gestureZoom = null;
+surface.addEventListener('gesturestart', e => {
   e.preventDefault();
-  move(e.clientX??innerWidth/2,e.clientY??innerHeight/2,gestureZoom*e.scale);
+  if (pointers.size < 2) gestureZoom = zoom;
 });
-const pointers=new Map();
-let tap;
-function pair(){
-  const [a,b]=pointers.values();
-  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)};
+surface.addEventListener('gesturechange', e => {
+  e.preventDefault();
+  if (pointers.size >= 2 || !Number.isFinite(gestureZoom)) return;
+  move(e.clientX ?? innerWidth / 2, e.clientY ?? innerHeight / 2, gestureZoom * e.scale);
+});
+surface.addEventListener('gestureend', () => { gestureZoom = null; });
+
+const pointers = new Map();
+let tap = null, lastTouchTap = null;
+
+function pair() {
+  const [a, b] = pointers.values();
+  return { x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2, d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) };
 }
-surface.onpointerdown=e=>{
-  if(!whole||e.target.closest('a')||e.button>1) return;
-  // Keep the original figure as the double-click target while panning.
-  (e.target.closest('figure')||surface).setPointerCapture(e.pointerId);
-  pointers.set(e.pointerId,e);
-  tap=pointers.size===1?e:null;
+
+surface.onpointerdown = e => {
+  if (!whole || e.target.closest('a,button') || e.button > 1) return;
+  if (e.button === 1) e.preventDefault();
+  (e.target.closest('figure') || surface).setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, e);
+  tap = pointers.size === 1 ? e : null;
+  if (pointers.size === 1 && e.pointerType === 'mouse') surface.classList.add('dragging');
 };
-surface.onpointermove=e=>{
-  const p=pointers.get(e.pointerId);
-  if(!p) return;
-  if(tap && Math.hypot(tap.x-e.x,tap.y-e.y)>4) tap=null;
-  if(pointers.size===2){
-    const a=pair();
-    pointers.set(e.pointerId,e);
-    const b=pair();
-    if(a.d) move(a.x,a.y,zoom*b.d/a.d,b.x-a.x,b.y-a.y);
-  }else{
-    pointers.set(e.pointerId,e);
-    if(!tap) move(0,0,zoom,e.x-p.x,e.y-p.y);
+
+surface.onpointermove = e => {
+  const p = pointers.get(e.pointerId);
+  if (!p) return;
+  if (tap && Math.hypot(tap.clientX - e.clientX, tap.clientY - e.clientY) > 4) tap = null;
+  if (pointers.size === 2) {
+    const a = pair();
+    pointers.set(e.pointerId, e);
+    const b = pair();
+    if (a.d) move(a.x, a.y, zoom * b.d / a.d, b.x - a.x, b.y - a.y);
+  } else if (pointers.size === 1) {
+    pointers.set(e.pointerId, e);
+    if (!tap) move(0, 0, zoom, e.clientX - p.clientX, e.clientY - p.clientY);
+  } else {
+    pointers.set(e.pointerId, e);
   }
 };
-surface.onpointerup=surface.onlostpointercapture=surface.onpointercancel=e=>{
+
+function endPointer(e) {
+  if (tap && e.type === 'pointerup' && e.pointerType === 'touch') {
+    const fig = e.target.closest('figure');
+    const now = performance.now();
+    if (fig && lastTouchTap && lastTouchTap.fig === fig && now - lastTouchTap.time < 320 &&
+        Math.hypot(lastTouchTap.x - e.clientX, lastTouchTap.y - e.clientY) < 24) {
+      const f = frames.find(item => item.box === fig);
+      if (f) focusFrame(f);
+      lastTouchTap = null;
+    } else {
+      lastTouchTap = fig ? { fig, time: now, x: e.clientX, y: e.clientY } : null;
+    }
+  }
   pointers.delete(e.pointerId);
-  tap=null;
-};
-window.onkeydown=e=>{
-  if(!whole||e.metaKey||e.ctrlKey||e.altKey) return;
-  const right=e.key==='ArrowRight';
-  switch(e.key){
+  tap = null;
+  if (!pointers.size) surface.classList.remove('dragging');
+}
+surface.onpointerup = surface.onlostpointercapture = surface.onpointercancel = endPointer;
+
+window.onkeydown = e => {
+  if (!whole || e.metaKey || e.ctrlKey || e.altKey) return;
+  const right = e.key === 'ArrowRight';
+  switch (e.key) {
     case 'ArrowLeft': case 'ArrowRight': {
-      const group=frames.filter(f=>f.index===active);
-      const i=group.findIndex(f=>f.box===fitted?.box);
-      focusFrame(group[i<0?(right?0:group.length-1):clamp(i+(right?1:-1),0,group.length-1)]);
+      const group = byRound[active] || [];
+      if (!group.length) return;
+      const i = group.findIndex(f => f.box === fitted?.box);
+      focusFrame(group[i < 0 ? (right ? 0 : group.length - 1) : clamp(i + (right ? 1 : -1), 0, group.length - 1)]);
       break;
     }
-    case 'ArrowUp': go(active-1);break;
-    case 'ArrowDown': go(active+1);break;
-    case 'Escape': go(active);break;
-    case '!': case '1': $('#fit').click();break;
-    case '@': case '2': go(active);break;
-    case '0': scaleTo(1);break;
-    case '+': case '=': scaleTo(zoom*1.25);break;
-    case '-': scaleTo(zoom/1.25);break;
+    case 'ArrowUp': go(active - 1); break;
+    case 'ArrowDown': go(active + 1); break;
+    case 'Escape': go(active); break;
+    case '!': case '1': $('#fit').click(); break;
+    case '@': case '2': go(active); break;
+    case '0': scaleTo(1); break;
+    case '+': case '=': scaleTo(zoom * 1.25); break;
+    case '-': scaleTo(zoom / 1.25); break;
+    case 't': case 'T': toggleTheme(); break;
     default: return;
   }
   e.preventDefault();
 };
-try{build(window.board)}catch(err){
+
+try { build(window.board); } catch (err) {
   world.replaceChildren();
-  $('#notice').textContent='Check data.js — '+err.message;
+  rounds.length = frames.length = byRound.length = 0;
+  byVariant.clear();
+  whole = null;
+  $('#notice').textContent = 'Check data.js — ' + err.message;
 }
 </script>
 </body>
