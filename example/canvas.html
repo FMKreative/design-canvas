@@ -73,6 +73,10 @@ function source(path, prototype=false) {
   if(/^[./\\]|[:\\?#%]|(^|\/)\.\.(\/|$)/.test(path)) return null;
   return (prototype ? /\.html?$/i : /\.(png|jpe?g|webp|gif|avif|svg)$/i).test(path) ? path : null;
 }
+// Check individual logical screen sizes so stacked phone flows still fit as a whole.
+function isLongPage({width, height}) {
+  return height >= 3*width || (height >= 1920 && height >= 1.5*width);
+}
 function build(board) {
   if(!board?.rounds?.length){
     $('#notice').textContent='No rounds found. Check that data.js is beside this file and contains a board with at least one round.';
@@ -90,7 +94,9 @@ function build(board) {
     const flow=round.variants.some(v=>v.screens.length>1);
     // Reserve room for labels that stay readable when a whole flow is in view.
     const screens=round.variants.flatMap(v=>v.screens);
-    const unit=clamp(Math.max(...screens.map(s=>s.width))/540,1,4);
+    const longPage=screens.some(isLongPage);
+    const maxWidth=Math.max(...screens.map(s=>s.width));
+    const unit=clamp(maxWidth/540,1,longPage ? Math.min(4,screens.length) : 4);
     const labelLimit=Math.max(1.65,unit);
     const headingLimit=flow?Math.max(1.45,unit):unit;
     section.style.setProperty('--heading-limit',headingLimit);
@@ -103,7 +109,7 @@ function build(board) {
         if(![w,h].every(n=>Number.isFinite(n)&&n>0)) throw Error('Check dimensions for '+variant.id);
         const box=element(section,'figure');
         Object.assign(box.style,{left:left+'px',top:row+'px',width:w+'px',height:h+'px'});
-        const frame={box,index,x:left,y:top+row,w,h,labelHeight:56*labelLimit};
+        const frame={box,index,x:left,y:top+row,w,h,labelHeight:56*labelLimit,longPage:isLongPage(screen)};
         frames.push(frame);
         const label=element(box,'figcaption');
         element(label,'b',variant.id);
@@ -137,7 +143,7 @@ function build(board) {
       }
       if(flow){left=0;row=bottom+56*labelLimit+48}
     }
-    rounds.push({x:0,y:top,w:width,h:bottom});
+    rounds.push({x:0,y:top,w:width,h:bottom,longPage});
     widest=Math.max(widest,width);
     top+=bottom+160;
   }
@@ -159,9 +165,12 @@ function paint(){
 function fit(rect){
   fitted=rect;
   const side=Math.min(96,innerWidth*.09);
-  zoom=Math.min(1.5,(innerWidth-side)/rect.w,Math.max(50,innerHeight-182)/rect.h);
+  const availableHeight=Math.max(50,innerHeight-182);
+  const widthZoom=(innerWidth-side)/rect.w;
+  zoom=rect.longPage ? Math.min(1,widthZoom) : Math.min(1.5,widthZoom,availableHeight/rect.h);
   x=(innerWidth-rect.w*zoom)/2-rect.x*zoom;
-  y=(innerHeight-rect.h*zoom)/2-rect.y*zoom;
+  const top=rect.longPage ? (innerHeight-availableHeight)/2 : (innerHeight-rect.h*zoom)/2;
+  y=top-rect.y*zoom;
   paint();
 }
 function select(frame){

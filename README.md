@@ -41,6 +41,12 @@ Refresh the tab to see 02A and 02B. Earlier rounds keep their own images. To res
 | Return to the current round | Esc |
 | View at 100% | 0 or click the zoom percentage |
 
+## Long pages
+
+Websites default to a full-page screenshot. Long pages open at the top, with the round fitted to the available width up to 100%. Pan down to compare sections across variants. Press **1** for the full overview, then **Esc** to return to the current round. For a specific detail, ask for a viewport or component capture instead.
+
+Existing boards keep their own viewer. To update one, replace only its `canvas.html` with a copy of [template.html](design-canvas/template.html). Keep the board data and captures in place.
+
 ## What gets saved
 
 Each `.design/<exploration>/` folder holds a copy of the viewer, a small `data.js` file, screenshots, and optional HTML prototypes. The agent appends rounds to the data file. Each image has logical dimensions so a 3× capture fits the same space as a 1× capture. Single screens sit side by side. In a flow, each direction has its own row.
